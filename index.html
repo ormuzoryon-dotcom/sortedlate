@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>The Festive Post & Novelty Press | Instant Digital Christmas Gifts</title>
+  <meta name="description" content="Instant digital Secret Santa roasts, North Pole HR dossiers, bespoke 3D spatial cards, and corporate team bulk packages. Delivered digitally in minutes." />
+  <style>
+    :root {
+      --bg: #0b111a;
+      --surface: #121c2a;
+      --surface-alt: #1a283c;
+      --cream: #f4eee2;
+      --muted: #9bb0cb;
+      --gold: #d4a84f;
+      --gold-hover: #e8bf6a;
+      --crimson: #b83227;
+      --crimson-hover: #d13a2d;
+      --border: rgba(212, 168, 79, 0.25);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 20%, #152234 0%, var(--bg) 100%);
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 3rem;
+    }
+
+    /* Ambient Snow Canvas */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      background: rgba(212, 168, 79, 0.15);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      color: var(--gold);
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--cream);
+      margin-bottom: 0.6rem;
+    }
+    h1 span { color: var(--gold); }
+    .subtitle {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .currency-switch {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 1.5rem 0 2rem;
+    }
+    .curr-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .curr-btn.active {
+      background: var(--gold);
+      color: #0b111a;
+      border-color: var(--gold);
+    }
+
+    /* Product Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: rgba(18, 28, 42, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+    }
+    .card.featured {
+      border: 2px solid var(--gold);
+      background: rgba(22, 34, 52, 0.95);
+    }
+    .card-tag {
+      position: absolute;
+      top: -12px;
+      left: 1.2rem;
+      background: var(--gold);
+      color: #0b111a;
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+    }
+    .card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.4rem;
+      color: var(--cream);
+    }
+    .card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1.2rem;
+      min-height: 52px;
+    }
+    .price-wrap {
+      margin-bottom: 1.2rem;
+    }
+    .price {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .price-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: block;
+    }
+    .btn-buy {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--crimson);
+      color: #fff;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: background 0.2s ease;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-buy:hover { background: var(--crimson-hover); }
+    .btn-buy.gold {
+      background: var(--gold);
+      color: #0b111a;
+    }
+    .btn-buy.gold:hover { background: var(--gold-hover); }
+
+    /* Modal Checkout */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      padding: 2rem;
+      text-align: center;
+    }
+    .modal h2 { font-size: 1.4rem; margin-bottom: 0.5rem; color: var(--gold); }
+    .modal p { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.2rem; }
+    .order-ref {
+      background: #080c12;
+      border: 1px dashed var(--border);
+      padding: 0.7rem;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 1.1rem;
+      color: var(--gold);
+      margin-bottom: 1.2rem;
+    }
+    .modal-btn-paypal {
+      display: block;
+      background: #0070ba;
+      color: #fff;
+      padding: 0.8rem;
+      border-radius: 8px;
+      font-weight: 700;
+      text-decoration: none;
+      margin-bottom: 0.8rem;
+    }
+    .modal-btn-close {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3rem;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="snow-canvas"></canvas>
+
+  <div class="container">
+    <header>
+      <div class="badge">⚡ Instant Digital Delivery • No Postal Deadlines</div>
+      <h1>The Festive Post <span>&amp; Novelty Press</span></h1>
+      <p class="subtitle">Bespoke Secret Santa roasts, official North Pole compliance dossiers, and real-time 3D spatial greetings. Delivered straight to WhatsApp or Email in minutes.</p>
+
+      <div class="currency-switch">
+        <button class="curr-btn active" onclick="setCurrency('GBP')">UK (£ GBP)</button>
+        <button class="curr-btn" onclick="setCurrency('EUR')">Europe (€ EUR)</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Product 1: The Office HR Roast -->
+      <div class="card">
+        <div>
+          <div class="card-tag">Banter Classic</div>
+          <h3>Office HR Elf Dossier</h3>
+          <p>Official North Pole disciplinary infraction notice roasting bad office habits (reply-all, fridge theft, pointless Zooms).</p>
+        </div>
+        <div>
+          <div class="price-wrap">
+            <span class="price" id="p1-price">£7.99</span>
+            <span class="price-sub">Digital print-ready PDF certificate</span>
+          </div>
+          <button class="btn-buy" onclick="openOrder('HR Elf Infraction Dossier', 7.99, 8.99)">Order for Secret Santa</button>
+        </div>
+      </div>
+
+      <!-- Product 2: Flagship 3D Spatial Card -->
+      <div class="card featured">
+        <div>
+          <div class="card-tag">3D Interactive</div>
+          <h3>3D Spatial Holiday Card</h3>
+          <p>Real-time 3D WebGL card with gentle falling snow, golden geometric pine, and your personal greeting running in any browser.</p>
+        </div>
+        <div>
+          <div class="price-wrap">
+            <span class="price" id="p2-price">£9.99</span>
+            <span class="price-sub">Instant private mobile link + QR</span>
+          </div>
+          <button class="btn-buy gold" onclick="openOrder('3D Spatial Holiday Card', 9.99, 11.99)">Create 3D Card</button>
+        </div>
+      </div>
+
+      <!-- Product 3: Custom Rhyming Carol -->
+      <div class="card">
+        <div>
+          <div class="card-tag">Bespoke Verse</div>
+          <h3>Satirical Christmas Carol</h3>
+          <p>Custom 4-verse rhyming Christmas carol tailored to your colleague's or family member's inside jokes and backstory.</p>
+        </div>
+        <div>
+          <div class="price-wrap">
+            <span class="price" id="p3-price">£14.99</span>
+            <span class="price-sub">Vintage press parchment PDF</span>
+          </div>
+          <button class="btn-buy" onclick="openOrder('Satirical Christmas Carol', 14.99, 16.99)">Order Custom Carol</button>
+        </div>
+      </div>
+
+      <!-- Product 4: Team & Corporate Bulk Pack -->
+      <div class="card">
+        <div>
+          <div class="card-tag">Team &amp; Corporate</div>
+          <h3>Office Bulk Roast Pack</h3>
+          <p>10 to 25 personalized digital certificates or 3D cards with your company logo for the whole team or department.</p>
+        </div>
+        <div>
+          <div class="price-wrap">
+            <span class="price" id="p4-price">£49.00</span>
+            <span class="price-sub">Full team suite (Up to 25 staff)</span>
+          </div>
+          <button class="btn-buy" onclick="openOrder('Office Bulk Roast Pack (Up to 25)', 49.00, 59.00)">Order for Team</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      The Festive Post &amp; Novelty Press &bull; Fast Digital Fulfillment &bull; Payments secured via PayPal.me
+    </footer>
+  </div>
+
+  <!-- Order Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <h2 id="modal-item-title">Order Item</h2>
+      <p>Your unique order reference has been generated:</p>
+      <div class="order-ref" id="modal-order-ref">FP-26-0000</div>
+      <p style="font-size:0.8rem;">Click below to complete checkout via PayPal.me. Please mention this reference in your payment note or reply email.</p>
+      <a class="modal-btn-paypal" id="modal-paypal-link" href="#" target="_blank" rel="noopener">Pay via PayPal.me (@Marlon781)</a>
+      <button class="modal-btn-close" onclick="closeOrder()">Close window</button>
+    </div>
+  </div>
+
+  <!-- Smooth Cinematic Snow Engine -->
+  <script>
+    let currentCurr = 'GBP';
+    let currSymbol = '£';
+
+    function setCurrency(curr) {
+      currentCurr = curr;
+      currSymbol = curr === 'GBP' ? '£' : '€';
+      document.querySelectorAll('.curr-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+
+      document.getElementById('p1-price').textContent = curr === 'GBP' ? '£7.99' : '€8.99';
+      document.getElementById('p2-price').textContent = curr === 'GBP' ? '£9.99' : '€11.99';
+      document.getElementById('p3-price').textContent = curr === 'GBP' ? '£14.99' : '€16.99';
+      document.getElementById('p4-price').textContent = curr === 'GBP' ? '£49.00' : '€59.00';
+    }
+
+    function openOrder(itemTitle, gbpPrice, eurPrice) {
+      const price = currentCurr === 'GBP' ? gbpPrice : eurPrice;
+      const ref = 'FP-26-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('modal-item-title').textContent = itemTitle;
+      document.getElementById('modal-order-ref').textContent = ref;
+      document.getElementById('modal-paypal-link').href = `https://www.paypal.com/paypalme/Marlon781/${price}${currentCurr}?item_name=${encodeURIComponent(itemTitle + ' ' + ref)}`;
+      document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeOrder() {
+      document.getElementById('modal').style.display = 'none';
+    }
+
+    // Canvas Soft Snow (Slow, Cinematic, Natural Drift)
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    const flakes = [];
+    const flakeCount = 120; // Lightweight, zero lag
+
+    for (let i = 0; i < flakeCount; i++) {
+      flakes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.2 + 0.8,
+        d: Math.random() * flakeCount,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: Math.random() * 0.6 + 0.3 // Gentle, slow floating
+      });
+    }
+
+    function renderSnow() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      for (let i = 0; i < flakeCount; i++) {
+        const f = flakes[i];
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+      }
+      ctx.fill();
+
+      for (let i = 0; i < flakeCount; i++) {
+        const f = flakes[i];
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.d) * 0.25;
+        f.d += 0.01;
+
+        if (f.y > height) {
+          f.y = -5;
+          f.x = Math.random() * width;
+        }
+      }
+      requestAnimationFrame(renderSnow);
+    }
+    renderSnow();
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>
