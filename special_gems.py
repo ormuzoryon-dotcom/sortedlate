@@ -21,22 +21,55 @@ THEMES = {
 
 def enabled():
     return os.getenv('SPECIAL_GEMS_ENABLED') == '1'
-
 def compose(master, headline, subtext):
     image = master.copy().convert('RGB')
     draw = ImageDraw.Draw(image)
-    w,h = image.size
-      font = ImageFont.truetype('DejaVuSans.ttf', max(18, h//35))
-except OSError:
-    font = ImageFont.load_default(size=max(18, h//35))
+    w, h = image.size
+
+    font_size = max(18, h // 35)
+
+    try:
+        font = ImageFont.truetype(
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+            font_size
+        )
+    except OSError:
+        font = ImageFont.load_default(size=font_size)
+
     for i, text in enumerate((headline, subtext)):
-        if not text: continue
-        if len(text)>75: text=text[:75]
-        y=int(h*(.81+i*.07))
-        box=draw.textbbox((0,0),text,font=font)
-        x=max(10,(w-(box[2]-box[0]))//2)
-        draw.text((x,y),text,font=font,fill='white',stroke_width=3,stroke_fill='#18202c')
-    for y in range(h//8,h, h//4):
+        if not text:
+            continue
+
+        if len(text) > 75:
+            text = text[:75]
+
+        y = int(h * (.81 + i * .07))
+        box = draw.textbbox((0, 0), text, font=font)
+        x = max(10, (w - (box[2] - box[0])) // 2)
+
+        draw.text(
+            (x, y),
+            text,
+            font=font,
+            fill='white',
+            stroke_width=3,
+            stroke_fill='#18202c'
+        )
+
+    for y in range(h // 8, h, h // 4):
+        draw.text(
+            (w // 8, y),
+            'SORTEDLATE PREVIEW',
+            font=font,
+            fill='#ffffff',
+            stroke_width=1,
+            stroke_fill='#555555'
+        )
+
+    out = io.BytesIO()
+    image.save(out, 'JPEG', quality=80)
+    return out.getvalue()
+
         draw.text((w//8,y),'SORTEDLATE PREVIEW',font=font,fill='#ffffff',stroke_width=1,stroke_fill='#555555')
     out=io.BytesIO(); image.save(out,'JPEG',quality=80); return out.getvalue()
 
