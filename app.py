@@ -6,9 +6,25 @@ from google.genai import types
 app = Flask(__name__, static_folder=".", static_url_path="/static")
 from special_gems import gems
 app.register_blueprint(gems)
+
+@app.after_request
+def add_api_cors_headers(response):
+    if request.path.startswith("/api/"):
+        origin = request.headers.get("Origin")
+        if origin == "https://sortedlate.com":
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.vary.add("Origin")
+    return response
+
 @app.get("/")
 def home():
     return send_from_directory(".", "index.html")
+
+@app.get("/sortedlate-christmas.m4a")
+def christmas_music():
+    return send_from_directory(".", "sortedlate-christmas.m4a")
 
 @app.post("/api/generate")
 def generate():

@@ -70,9 +70,6 @@ def compose(master, headline, subtext):
     image.save(out, 'JPEG', quality=80)
     return out.getvalue()
 
-        draw.text((w//8,y),'SORTEDLATE PREVIEW',font=font,fill='#ffffff',stroke_width=1,stroke_fill='#555555')
-    out=io.BytesIO(); image.save(out,'JPEG',quality=80); return out.getvalue()
-
 def get_session(token):
     with LOCK:
         session=SESSIONS.get(token)
