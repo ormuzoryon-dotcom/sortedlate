@@ -26,7 +26,9 @@ def compose(master, headline, subtext):
     image = master.copy().convert('RGB')
     draw = ImageDraw.Draw(image)
     w,h = image.size
-    font = ImageFont.truetype('DejaVuSans.ttf', max(18,h//35))
+      font = ImageFont.truetype('DejaVuSans.ttf', max(18, h//35))
+except OSError:
+    font = ImageFont.load_default(size=max(18, h//35))
     for i, text in enumerate((headline, subtext)):
         if not text: continue
         if len(text)>75: text=text[:75]
