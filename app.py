@@ -4,7 +4,8 @@ from google import genai
 from google.genai import types
 
 app = Flask(__name__, static_folder=".", static_url_path="/static")
-
+from special_gems import gems
+app.register_blueprint(gems)
 @app.get("/")
 def home():
     return send_from_directory(".", "index.html")
