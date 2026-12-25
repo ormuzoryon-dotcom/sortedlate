@@ -3,6 +3,11 @@
   const button = document.getElementById('generate-artwork');
   const status = document.getElementById('status');
   const artwork = document.getElementById('card-artwork');
+  const gemsLink = document.createElement('a');
+  gemsLink.className = 'pay-link';
+  gemsLink.href = `${apiBase}/special-gems`;
+  gemsLink.textContent = '✦ Create premium Christmas artwork — from £4.99';
+  button.insertAdjacentElement('afterend', gemsLink);
   let artworkUrl = '';
 
   button.addEventListener('click', async () => {
