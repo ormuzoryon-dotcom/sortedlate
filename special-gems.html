@@ -34,11 +34,32 @@
 
   <section class="panel">
     <form id="form">
-      <label for="photos">Reference photographs (1–4, up to 5 MB each)</label>
-      <input id="photos" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required>
-      <p class="help">Describe each photo's subjects in the same order, one per line. Tell us how many people appear across the whole artwork.</p>
-      <label for="labels">Subjects in each photograph</label>
-      <textarea id="labels" rows="3" maxlength="403" placeholder="Mum and Dad&#10;The family dog"></textarea>
+      <p id="upload-intro">Add up to four photographs. Each photo is a reference for your finished artwork.</p>
+      <div class="photo-step" id="photo-step-1">
+        <label for="photo-1">Upload your photo (up to 5 MB)</label>
+        <input id="photo-1" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <label for="label-1">Who appears in this photo?</label>
+        <input id="label-1" maxlength="100" placeholder="e.g. Mum and Dad" required>
+      </div>
+      <div class="photo-step" id="photo-step-2" hidden>
+        <label for="photo-2">Add your beloved one (up to 5 MB)</label>
+        <input id="photo-2" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="label-2">Who appears in this photo?</label>
+        <input id="label-2" maxlength="100" placeholder="e.g. Grandma">
+      </div>
+      <div class="photo-step" id="photo-step-3" hidden>
+        <label for="photo-3">More? Everyone dear to you, even your dog! (up to 5 MB)</label>
+        <input id="photo-3" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="label-3">Who appears in this photo?</label>
+        <input id="label-3" maxlength="100" placeholder="e.g. The family dog">
+      </div>
+      <div class="photo-step" id="photo-step-4" hidden>
+        <label for="photo-4">Add one more loved one (up to 5 MB)</label>
+        <input id="photo-4" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="label-4">Who appears in this photo?</label>
+        <input id="label-4" maxlength="100" placeholder="e.g. Your sister">
+      </div>
+      <p class="help">Tell us how many people and pets should appear in the finished artwork. Additional references and more complex artwork may affect the itemized price shown before checkout.</p>
       <label for="people">Number of people in the finished artwork</label>
       <input id="people" type="number" min="1" max="20" value="1" required>
       <label for="pets">Number of pets in the finished artwork</label>
@@ -99,11 +120,33 @@
       $('instruction').required = $('theme').value === 'custom';
     });
 
+    const photoInputs = [1, 2, 3, 4].map(index => $(`photo-${index}`));
+    photoInputs.forEach((input, index) => {
+      input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (file && (file.size > 5 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(file.type))) {
+          status('Choose a JPG, PNG or WebP photograph under 5 MB.');
+          input.value = '';
+          return;
+        }
+        if (file && index + 1 < photoInputs.length) {
+          $(`photo-step-${index + 2}`).hidden = false;
+        }
+        for (let later = index + 1; later < photoInputs.length; later += 1) {
+          if (!photoInputs[later].files.length) $(`photo-step-${later + 1}`).hidden = true;
+        }
+      });
+    });
+
     $('form').addEventListener('submit', async event => {
       event.preventDefault();
-      const files = $('photos').files;
-      const labels = $('labels').value.split('\n').map(value => value.trim()).filter(Boolean);
-      if (labels.length !== files.length) return status('Enter one subject description per photo, one per line.');
+      const selected = photoInputs
+        .map((input, index) => ({file:input.files[0], label:$(`label-${index + 1}`).value.trim()}))
+        .filter(item => item.file);
+      const files = selected.map(item => item.file);
+      const labels = selected.map(item => item.label);
+      if (!files.length) return status('Upload your photo to get started.');
+      if (labels.some(label => !label)) return status('Add a short subject description for each uploaded photo.');
       if ($('theme').value === 'custom' && !$('instruction').value.trim()) return status('Describe your custom Christmas scene.');
       $('generate').disabled = true;
       status('Creating two unique compositions from your photographs. This may take a few minutes…');

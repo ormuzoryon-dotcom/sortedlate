@@ -3,6 +3,7 @@ import os
 import unittest
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -16,6 +17,14 @@ def image_bytes(color="red"):
     source = io.BytesIO()
     Image.new("RGB", (24, 24), color).save(source, "PNG")
     return source.getvalue()
+
+
+def normalized_image_bytes(raw):
+    image = Image.open(io.BytesIO(raw)).convert("RGB")
+    image.thumbnail((1536, 1536))
+    output = io.BytesIO()
+    image.save(output, "JPEG", quality=88)
+    return output.getvalue()
 
 
 def model_result(color):
@@ -142,17 +151,22 @@ class CardArtworkTests(unittest.TestCase):
         self.addCleanup(self.firestore_patch.stop)
         self.addCleanup(self.bucket_patch.stop)
 
-    def make_previews(self):
+    def make_previews(self, photos=None, theme="victorian_christmas", instruction=""):
+        photos = photos or [("family.png", image_bytes(), "Mum and the family dog")]
+        data = {
+            "theme": theme,
+            "people_count": "1",
+            "pet_count": "1",
+            "complexity": "standard",
+            "instruction": instruction,
+        }
+        data["photos"] = [
+            (io.BytesIO(raw), filename) for filename, raw, _label in photos
+        ]
+        data["labels"] = [label for _filename, _raw, label in photos]
         return self.client.post(
             "/api/gems/previews",
-            data={
-                "photos": (io.BytesIO(image_bytes()), "family.png"),
-                "labels": "Mum and the family dog",
-                "theme": "victorian_christmas",
-                "people_count": "1",
-                "pet_count": "1",
-                "complexity": "standard",
-            },
+            data=data,
             content_type="multipart/form-data",
         )
 
@@ -353,6 +367,60 @@ class CardArtworkTests(unittest.TestCase):
                 response = self.make_previews()
         self.assertEqual(response.status_code, 429)
         gemini.assert_not_called()
+
+    def test_four_uploaded_photos_are_sent_to_both_pro_composition_requests(self):
+        photos = [
+            (f"photo-{index}.png", image_bytes(color), f"Subject {index}")
+            for index, color in enumerate(("red", "blue", "green", "yellow"), start=1)
+        ]
+        calls = []
+
+        def generate_content(**kwargs):
+            calls.append(kwargs)
+            return model_result("red" if len(calls) == 1 else "blue")
+
+        model = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+        with patch("special_gems.genai.Client", return_value=model):
+            response = self.make_previews(
+                photos=photos,
+                theme="custom",
+                instruction="A candlelit winter garden with a storybook moon.",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["model"], "gemini-3-pro-image-preview")
+        self.assertEqual(len(calls), 2)
+        expected_references = [normalized_image_bytes(raw) for _name, raw, _label in photos]
+        for call in calls:
+            self.assertEqual(call["model"], "gemini-3-pro-image-preview")
+            self.assertEqual(len(call["contents"]), 5)
+            self.assertIn("A candlelit winter garden with a storybook moon.", call["contents"][0])
+            self.assertEqual(
+                [part.inline_data.data for part in call["contents"][1:]],
+                expected_references,
+            )
+        self.assertNotEqual(calls[0]["contents"][0], calls[1]["contents"][0])
+
+    def test_rejects_more_than_four_uploaded_photos_before_model_call(self):
+        photos = [
+            (f"photo-{index}.png", image_bytes(), f"Subject {index}")
+            for index in range(5)
+        ]
+        with patch("special_gems.genai.Client") as gemini:
+            response = self.make_previews(photos=photos)
+        self.assertEqual(response.status_code, 400)
+        gemini.assert_not_called()
+
+    def test_upload_interface_has_progressive_customer_copy_and_four_slots(self):
+        page = Path(__file__).resolve().parents[1].joinpath("special-gems.html").read_text()
+        for copy in (
+            "Upload your photo",
+            "Add your beloved one",
+            "More? Everyone dear to you, even your dog!",
+        ):
+            self.assertIn(copy, page)
+        for index in range(1, 5):
+            self.assertIn(f'id="photo-{index}"', page)
 
     def test_itemizes_configured_surcharges_before_checkout(self):
         with patch.dict(os.environ, {
