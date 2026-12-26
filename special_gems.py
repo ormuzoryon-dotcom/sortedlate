@@ -89,20 +89,13 @@ def order_ref(db, order_id):
     return db.collection("special_gems_orders").document(order_id)
 
 
-def run_transaction(db, operation):
-    for attempt in range(5):
-        transaction = db.transaction()
-        try:
-            result = operation(transaction)
-            transaction.commit()
-            return result
-        except Aborted:
-            transaction.rollback()
-            if attempt == 4:
-                raise
-        except Exception:
-            transaction.rollback()
-            raise
++    from google.cloud import firestore
++
++    @firestore.transactional
++    def wrapped(transaction):
++        return operation(transaction)
++
++    return wrapped(db.transaction())
     raise RuntimeError("Firestore transaction retry limit reached")
 
 
