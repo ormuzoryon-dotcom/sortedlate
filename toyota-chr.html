@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SortedLate N8 — Urgent Local Drop (Goods Only)</title>
+  <style>
+    :root { --bg:#0b132b; --card:#1c2541; --accent:#f59e0b; --text:#f8fafc; --muted:#cbd5e1; --ok:#10b981; --err:#f87171; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; padding:20px; }
+    .wrap { max-width:680px; margin:0 auto; }
+    .badge { display:inline-block; background:rgba(245,158,11,.15); color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:4px 12px; font-size:12px; font-weight:700; letter-spacing:.04em; }
+    h1 { margin:12px 0 6px; font-size:28px; }
+    p.lead { color:var(--muted); margin:0 0 18px; }
+    .gallery { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:20px; }
+    .gallery img { width:100%; height:110px; object-fit:cover; border-radius:10px; background:#111827; border:1px solid rgba(255,255,255,.12); }
+    .card { background:var(--card); border-radius:14px; padding:20px; border:1px solid rgba(255,255,255,.1); }
+    label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:12px 0 4px; }
+    input, textarea { width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.2); background:#0f172a; color:var(--text); font-size:15px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .total { display:flex; justify-content:space-between; align-items:center; margin:18px 0 14px; padding:12px 14px; background:#0f172a; border-radius:10px; font-size:17px; }
+    button { width:100%; padding:14px; border:0; border-radius:10px; background:var(--accent); color:#0b132b; font-weight:800; font-size:16px; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:not-allowed; }
+    .msg { margin-top:14px; padding:12px; border-radius:8px; font-size:14px; display:none; }
+    .msg.ok { display:block; background:rgba(16,185,129,.15); border:1px solid var(--ok); color:#d1fae5; }
+    .msg.err { display:block; background:rgba(248,113,113,.15); border:1px solid var(--err); color:#fee2e2; }
+    .note { margin-top:14px; font-size:12px; color:var(--muted); text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">SANDBOX TEST · GOODS ONLY · CURBSIDE-TO-CURBSIDE</span>
+    <h1>Urgent Local Drop — N8 &amp; North London</h1>
+    <p class="lead">Clean, dry Toyota C-HR for forgotten keys, chargers, parcels, gifts, or light click-and-collect boxes around Crouch End, Harringay, Muswell Hill, Finsbury Park &amp; Archway.</p>
+
+    <div class="gallery">
+      <img src="/toyota-chr/img/rear" alt="Toyota C-HR rear view">
+      <img src="/toyota-chr/img/night" alt="Toyota C-HR night front view">
+      <img src="/toyota-chr/img/carpark" alt="Toyota C-HR front view">
+    </div>
+
+    <div class="card">
+      <form id="bookingForm">
+        <div class="row">
+          <div>
+            <label for="pickup">Pickup Postcode</label>
+            <input id="pickup" required placeholder="e.g. N8 8AA" maxlength="20">
+          </div>
+          <div>
+            <label for="dropoff">Dropoff Postcode</label>
+            <input id="dropoff" required placeholder="e.g. N4 2AB" maxlength="20">
+          </div>
+        </div>
+        <label for="item">What are we moving? (Light items only)</label>
+        <input id="item" required placeholder="e.g. Keys, laptop bag, small gift box" maxlength="120">
+        <label for="extraMiles">Extra miles beyond 3 miles (£2.00/mile)</label>
+        <input id="extraMiles" type="number" min="0" max="25" value="0">
+
+        <div class="total">
+          <span>Total (GBP)</span>
+          <strong id="totalText">£12.00</strong>
+        </div>
+
+        <button id="payBtn" type="submit">Pay with PayPal Sandbox (£12.00)</button>
+        <div id="status" class="msg"></div>
+      </form>
+      <p class="note">PayPal Sandbox test route. Base £12.00 covers up to 3 miles. No passengers — light goods only.</p>
+    </div>
+  </div>
+
+  <script>
+    const extraInput = document.getElementById("extraMiles");
+    const totalText = document.getElementById("totalText");
+    const payBtn = document.getElementById("payBtn");
+    const statusBox = document.getElementById("status");
+
+    function updateTotal() {
+      const miles = Math.max(0, Math.min(25, parseInt(extraInput.value || "0", 10) || 0));
+      const total = (12 + miles * 2).toFixed(2);
+      totalText.textContent = "£" + total;
+      payBtn.textContent = `Pay with PayPal Sandbox (£${total})`;
+    }
+    extraInput.addEventListener("input", updateTotal);
+
+    function showMsg(text, kind) {
+      statusBox.textContent = text;
+      statusBox.className = "msg " + kind;
+    }
+
+    document.getElementById("bookingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      payBtn.disabled = true;
+      showMsg("Creating PayPal Sandbox order...", "ok");
+      try {
+        const res = await fetch("/api/chr/create-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pickup: document.getElementById("pickup").value.trim(),
+            dropoff: document.getElementById("dropoff").value.trim(),
+            item: document.getElementById("item").value.trim(),
+            extra_miles: parseInt(extraInput.value || "0", 10) || 0
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not create order");
+        window.location.href = data.approve_url;
+      } catch (err) {
+        showMsg(err.message, "err");
+        payBtn.disabled = false;
+      }
+    });
+
+    (async function handleReturn() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("cancelled") === "1") {
+        showMsg("PayPal checkout was cancelled. No payment was taken.", "err");
+        return;
+      }
+      const orderId = params.get("token");
+      if (!orderId) return;
+      payBtn.disabled = true;
+      showMsg("Confirming PayPal Sandbox payment...", "ok");
+      try {
+        const res = await fetch("/api/chr/capture", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_id: orderId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Payment verification failed");
+        showMsg(`✅ Payment confirmed! Order ${data.order_id} · Capture ${data.capture_id} · £${data.amount} ${data.currency}`, "ok");
+      } catch (err) {
+        showMsg(err.message, "err");
+      } finally {
+        payBtn.disabled = false;
+      }
+    })();
+  </script>
+</body>
+</html>
