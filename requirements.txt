@@ -1,4 +1,6 @@
 flask>=3.0,<4
 google-genai>=1.51,<3
+google-cloud-firestore>=2.34.3,<3
+google-cloud-storage>=3.18.2,<4
 gunicorn>=22,<25
 Pillow>=10,<13

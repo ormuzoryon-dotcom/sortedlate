@@ -1,1 +1,261 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SortedLate Special Gems</title><style>body{font:17px system-ui;background:#faf5ed;color:#194c3b;max-width:640px;margin:3rem auto;padding:1rem}button{background:#19533f;color:white;padding:12px;border:0;border-radius:20px;cursor:pointer}label{display:block;margin:1rem 0}img{max-width:46%;margin:1%;border-radius:12px}</style><h1>✨ SortedLate Special Gems</h1><p>Little surprises. Beautifully personal.</p><form id="form"><label>Upload your photo, your beloved one, and everyone dear to you, even your dog! (1–4 photos, up to 5 MB each)<input type="file" name="photos" accept="image/*" multiple required></label><label>Describe the subjects, one per photo, separated by commas<input id="labels" placeholder="e.g. Mum, Dad, dog"></label><label>Choose theme<select name="theme"><option value="victorian_christmas">Victorian Christmas</option><option value="winter_wonderland">Winter Wonderland</option><option value="christmas_pets">Christmas Pets</option><option value="christmas_blockbuster">Christmas Blockbuster</option></select></label><button>Generate two previews</button></form><p id="status"></p><section id="results" hidden><label>Greeting<input id="headline" value="Merry Christmas"></label><label>Signature<input id="subtext"></label><label>Choose version<select id="variant"><option value="v1">Version 1</option><option value="v2">Version 2</option></select></label><button id="update">Update text without regenerating</button><div><img id="v1"><img id="v2"></div><p>Preview only. Payments and downloads are not enabled.</p></section><script>const API_BASE='https://sortedlate-git-325552691252.europe-west1.run.app';let session='';const apiUrl=path=>new URL(path,API_BASE).href;const $=id=>document.getElementById(id);$('form').onsubmit=async e=>{e.preventDefault();$('status').textContent='Generating, please wait…';let fd=new FormData(e.target),files=fd.getAll('photos'),labels=$('labels').value.split(',').map(x=>x.trim());if(labels.length!==files.length){$('status').textContent='Enter one description per photo';return}fd.delete('labels');labels.forEach(x=>fd.append('labels',x));try{let r=await fetch(apiUrl('/api/gems/previews'),{method:'POST',body:fd}),j=await r.json();if(!r.ok)throw Error(j.error);session=j.session_id;for(let v of ['v1','v2'])$(v).src=apiUrl(j.variants[v]);$('results').hidden=false;$('status').textContent='Choose your favourite.'}catch(err){$('status').textContent=err.message}};$('update').onclick=async()=>{let r=await fetch(apiUrl('/api/gems/update'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:session,selected_variant:$('variant').value,headline:$('headline').value,subtext:$('subtext').value})}),j=await r.json();if(!r.ok){$('status').textContent=j.error;return}$( $('variant').value ).src=apiUrl(j.preview_url)};</script></html>
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>SortedLate Special Gems — Christmas artwork made personal</title>
+  <style>
+    :root{color-scheme:light;--green:#194c3b;--gold:#c69b52;--cream:#faf5ed}
+    *{box-sizing:border-box}
+    body{font:16px/1.55 system-ui,Arial,sans-serif;background:var(--cream);color:var(--green);max-width:850px;margin:2rem auto;padding:1rem}
+    h1,h2{font-family:Georgia,serif}
+    h1{font-size:clamp(2rem,6vw,3rem);margin-bottom:.3rem}
+    .panel{background:#fff;border:1px solid #e5dac8;border-radius:16px;padding:1.25rem;margin:1rem 0}
+    label{display:block;font-weight:650;margin:1rem 0 .25rem}
+    input,select,textarea{font:inherit;max-width:100%;width:100%;padding:.7rem;border:1px solid #b7c6bc;border-radius:7px}
+    input[type=checkbox]{width:auto}
+    button,.button{display:inline-block;background:var(--green);color:white;padding:.8rem 1.2rem;border:0;border-radius:24px;cursor:pointer;font:inherit;text-decoration:none}
+    button:disabled{opacity:.55;cursor:wait}
+    .help{font-size:.9rem;color:#52665b}
+    .price{font-size:1.35rem;font-weight:750}
+    .variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+    .variants img{width:100%;border-radius:10px;border:1px solid var(--gold)}
+    .status{min-height:1.5em}
+    #paid[hidden],#results[hidden]{display:none}
+    ul{padding-left:1.3rem}
+  </style>
+</head>
+<body>
+  <h1>SortedLate Special Gems</h1>
+  <p>Commission a Christmas portrait featuring your people and pets—not a photo pasted onto a stock scene.</p>
+  <p><a href="https://sortedlate.com">← SortedLate vouchers</a> · Special Gems is a separate product; the £0.99 voucher checkout is unchanged.</p>
+  <p class="help">Your photographs are sent to the image provider and stored in a private bucket with the generated artwork. Images are eligible for automatic deletion after 48 hours; checkout sessions expire after 24 hours.</p>
+
+  <section class="panel">
+    <form id="form">
+      <p id="upload-intro">Add up to four photographs. Each photo is a reference for your finished artwork.</p>
+      <div class="photo-step" id="photo-step-1">
+        <label for="photo-1">Upload your photo (up to 5 MB)</label>
+        <input id="photo-1" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <label for="label-1">Who appears in this photo?</label>
+        <input id="label-1" maxlength="100" placeholder="e.g. Mum and Dad" required>
+      </div>
+      <div class="photo-step" id="photo-step-2" hidden>
+        <label for="photo-2">Add your beloved one (up to 5 MB)</label>
+        <input id="photo-2" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="label-2">Who appears in this photo?</label>
+        <input id="label-2" maxlength="100" placeholder="e.g. Grandma">
+      </div>
+      <div class="photo-step" id="photo-step-3" hidden>
+        <label for="photo-3">More? Everyone dear to you, even your dog! (up to 5 MB)</label>
+        <input id="photo-3" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="label-3">Who appears in this photo?</label>
+        <input id="label-3" maxlength="100" placeholder="e.g. The family dog">
+      </div>
+      <div class="photo-step" id="photo-step-4" hidden>
+        <label for="photo-4">Add one more loved one (up to 5 MB)</label>
+        <input id="photo-4" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="label-4">Who appears in this photo?</label>
+        <input id="label-4" maxlength="100" placeholder="e.g. Your sister">
+      </div>
+      <p class="help">Tell us how many people and pets should appear in the finished artwork. Additional references and more complex artwork may affect the itemized price shown before checkout.</p>
+      <label for="people">Number of people in the finished artwork</label>
+      <input id="people" type="number" min="1" max="20" value="1" required>
+      <label for="pets">Number of pets in the finished artwork</label>
+      <input id="pets" type="number" min="0" max="20" value="0" required>
+      <label for="theme">Christmas art direction</label>
+      <select name="theme" id="theme">
+        <option value="victorian_christmas">Victorian Christmas</option>
+        <option value="winter_wonderland">Winter Wonderland</option>
+        <option value="christmas_pets">Christmas Pets</option>
+        <option value="christmas_blockbuster">Christmas Blockbuster</option>
+        <option value="custom">My own creative direction</option>
+      </select>
+      <label for="complexity">Scene detail</label>
+      <select id="complexity">
+        <option value="standard">Classic Christmas scene</option>
+        <option value="detailed">Detailed scene</option>
+        <option value="bespoke">Bespoke art direction</option>
+      </select>
+      <label for="instruction">Creative instruction (optional, required for your own direction)</label>
+      <textarea id="instruction" rows="3" maxlength="1000" placeholder="Describe the scene, mood, wardrobe, and setting you imagine"></textarea>
+      <button id="generate" type="submit">Create two personalised previews</button>
+    </form>
+    <p class="help">Base price £4.99 for up to two AI-generated previews and one selected finished artwork. Any approved extras are itemised before payment. Greeting and signature edits do not regenerate images.</p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="results" hidden>
+    <h2>Your artwork previews</h2>
+    <label for="headline">Editable greeting</label>
+    <input id="headline" maxlength="75" value="Merry Christmas">
+    <label for="subtext">Editable signature</label>
+    <input id="subtext" maxlength="75" placeholder="With love, …">
+    <label for="variant">Choose your finished composition</label>
+    <select id="variant"><option value="v1">Composition one</option><option value="v2">Composition two</option></select>
+    <button id="update" type="button">Update preview text</button>
+    <div class="variants"><img id="v1" alt="Watermarked Christmas artwork preview one"><img id="v2" alt="Watermarked Christmas artwork preview two"></div>
+    <div id="quote"></div>
+    <button id="pay" type="button">Continue to secure PayPal checkout</button>
+    <p class="help">Your selected high-resolution artwork is released only after PayPal confirms payment with our server.</p>
+  </section>
+
+  <section class="panel" id="paid" hidden>
+    <h2>Your finished Christmas artwork is ready</h2>
+    <p>Payment verified. Download your selected clean artwork below.</p>
+    <a class="button" id="download">Download finished artwork</a>
+  </section>
+
+  <script>
+const API_BASE = window.location.hostname.endsWith('.run.app')
+  ? window.location.origin
+  : 'https://sortedlate-git-325552691252.europe-west1.run.app';
+
+    const $ = id => document.getElementById(id);
+    const apiUrl = path => new URL(path, API_BASE).href;
+    let session = '';
+    let quote = null;
+    const money = pence => `£${(pence / 100).toFixed(2)} GBP`;
+    const status = message => { $('status').textContent = message; };
+
+    $('theme').addEventListener('change', () => {
+      $('instruction').required = $('theme').value === 'custom';
+    });
+
+    const photoInputs = [1, 2, 3, 4].map(index => $(`photo-${index}`));
+    photoInputs.forEach((input, index) => {
+      input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (file && (file.size > 5 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(file.type))) {
+          status('Choose a JPG, PNG or WebP photograph under 5 MB.');
+          input.value = '';
+          return;
+        }
+        if (file && index + 1 < photoInputs.length) {
+          $(`photo-step-${index + 2}`).hidden = false;
+        }
+        for (let later = index + 1; later < photoInputs.length; later += 1) {
+          if (!photoInputs[later].files.length) $(`photo-step-${later + 1}`).hidden = true;
+        }
+      });
+    });
+
+    $('form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const selected = photoInputs
+        .map((input, index) => ({file:input.files[0], label:$(`label-${index + 1}`).value.trim()}))
+        .filter(item => item.file);
+      const files = selected.map(item => item.file);
+      const labels = selected.map(item => item.label);
+      if (!files.length) return status('Upload your photo to get started.');
+      if (labels.some(label => !label)) return status('Add a short subject description for each uploaded photo.');
+      if ($('theme').value === 'custom' && !$('instruction').value.trim()) return status('Describe your custom Christmas scene.');
+      $('generate').disabled = true;
+      status('Creating two unique compositions from your photographs. This may take a few minutes…');
+      const formData = new FormData();
+      for (const file of files) formData.append('photos', file);
+      for (const label of labels) formData.append('labels', label);
+      for (const key of ['theme']) formData.append(key, $(key).value);
+      formData.append('instruction', $('instruction').value);
+      formData.append('people_count', $('people').value);
+      formData.append('pet_count', $('pets').value);
+      formData.append('complexity', $('complexity').value);
+      try {
+        const response = await fetch(apiUrl('/api/gems/previews'), {method:'POST', body:formData});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Artwork generation unavailable');
+        session = data.session_id;
+        quote = data.price;
+        for (const variant of ['v1', 'v2']) $(variant).src = apiUrl(data.variants[variant]);
+        $('quote').innerHTML = `<h3>Your exact price: ${money(quote.total_pence)}</h3><ul>${quote.line_items.map(item => `<li>${item.label}: ${money(item.amount_pence)}</li>`).join('')}</ul>`;
+        $('results').hidden = false;
+        status(`Two ${data.model} compositions generated. Choose your favourite; change the greeting without another image call.`);
+      } catch (error) {
+        status(error.message);
+      } finally {
+        $('generate').disabled = false;
+      }
+    });
+
+    $('update').addEventListener('click', async () => {
+      try {
+        const response = await fetch(apiUrl('/api/gems/update'), {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({session_id:session, selected_variant:$('variant').value, headline:$('headline').value, subtext:$('subtext').value}),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not update preview');
+        $( $('variant').value ).src = apiUrl(data.preview_url);
+        status('Greeting updated without regenerating your art.');
+      } catch (error) { status(error.message); }
+    });
+
+    $('variant').addEventListener('change', () => {
+      if (session) $('update').click();
+    });
+
+    $('pay').addEventListener('click', async () => {
+      $('pay').disabled = true;
+      try {
+        const updateResponse = await fetch(apiUrl('/api/gems/update'), {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({session_id:session, selected_variant:$('variant').value, headline:$('headline').value, subtext:$('subtext').value}),
+        });
+        if (!updateResponse.ok) throw new Error((await updateResponse.json()).error || 'Could not save artwork selection');
+        const response = await fetch(apiUrl('/api/gems/paypal/create-order'), {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({session_id:session}),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'PayPal checkout unavailable');
+        window.location.assign(data.approval_url);
+      } catch (error) {
+        status(error.message);
+        $('pay').disabled = false;
+      }
+    });
+
+    function showPaid(downloadUrl) {
+      $('download').href = apiUrl(downloadUrl);
+      $('paid').hidden = false;
+      status('Payment verified successfully.');
+    }
+
+    (async () => {
+      const params = new URLSearchParams(location.search);
+      const orderId = params.get('token');
+      const returnedSession = params.get('session_id');
+      if (params.has('cancelled')) status('Payment cancelled. Your previews are still available to review.');
+      if (!returnedSession) return;
+      session = returnedSession;
+      try {
+        const detailsResponse = await fetch(apiUrl(`/api/gems/session/${session}`));
+        const details = await detailsResponse.json();
+        if (!detailsResponse.ok) throw new Error(details.error || 'Artwork session expired');
+        quote = details.price;
+        $('headline').value = details.headline;
+        $('subtext').value = details.subtext;
+        $('variant').value = details.selected_variant;
+        for (const variant of ['v1', 'v2']) $(variant).src = apiUrl(details.variants[variant]);
+        $('quote').innerHTML = `<h3>Your exact price: ${money(quote.total_pence)}</h3><ul>${quote.line_items.map(item => `<li>${item.label}: ${money(item.amount_pence)}</li>`).join('')}</ul>`;
+        $('results').hidden = false;
+        if (details.download_url) {
+          showPaid(details.download_url);
+          return;
+        }
+        if (params.has('cancelled')) return;
+        if (!orderId) return;
+        $('pay').disabled = true;
+        status('Verifying your PayPal payment securely…');
+        const response = await fetch(apiUrl('/api/gems/paypal/capture'), {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({order_id:orderId, session_id:session}),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Payment verification failed');
+        showPaid(data.download_url);
+      } catch (error) { status(`${error.message}. Please contact support; do not pay again.`); }
+    })();
+  </script>
+</body>
+</html>
