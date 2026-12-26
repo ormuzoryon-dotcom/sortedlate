@@ -62,13 +62,13 @@
         </div>
 <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:13px;color:#cbd5e1;cursor:pointer;">
   <input id="termsCheck" type="checkbox" required style="width:auto;margin-top:3px;">
-  <span>I confirm this is <strong>light, legal goods only</strong> (no passengers, no gas canisters, explosives, flammables, hazardous/forbidden items, and within safe weight limits).</span>
+  <span>I confirm this is <strong>light, legal goods only</strong> (o passengers, no gas canisters, explosives, flammables, hazardous/forbidden items, and within safe weight limits).</span>
 </label>
 
-        <button id="payBtn" type="submit">Pay with PayPal Sandbox (£12.00)</button>
+        <button id="payBtn" type="submit">Pay with PayPal (£12.00)</button>
         <div id="status" class="msg"></div>
       </form>
-      <p class="note">PayPal Sandbox test route. Base £12.00 covers up to 3 miles. No passengers — light goods only.</p>
+      <p class="note">PayPal  route. Base £12.00 covers up to 3 miles. No passengers — light goods only.</p>
     </div>
   </div>
 
@@ -82,7 +82,7 @@
       const miles = Math.max(0, Math.min(25, parseInt(extraInput.value || "0", 10) || 0));
       const total = (12 + miles * 2).toFixed(2);
       totalText.textContent = "£" + total;
-      payBtn.textContent = `Pay with PayPal Sandbox (£${total})`;
+      payBtn.textContent = `Pay with PayPal  (£${total})`;
     }
     extraInput.addEventListener("input", updateTotal);
 
