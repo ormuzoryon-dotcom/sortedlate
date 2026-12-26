@@ -108,7 +108,10 @@
   </section>
 
   <script>
-    const API_BASE = 'https://sortedlate-git-325552691252.europe-west1.run.app';
+const API_BASE = window.location.hostname.endsWith('.run.app')
+  ? window.location.origin
+  : 'https://sortedlate-git-325552691252.europe-west1.run.app';
+
     const $ = id => document.getElementById(id);
     const apiUrl = path => new URL(path, API_BASE).href;
     let session = '';
