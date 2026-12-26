@@ -44,7 +44,8 @@ THEMES = {
         "Cheerful snowy-town romantic comedy.",
     ),
 }
-MODELS = ("gemini-3-pro-image-preview", "gemini-3.1-flash-image")
+MODELS = ("gemini-3-pro-image", "gemini-3.1-flash-image")
+
 SESSION_TTL = 24 * 60 * 60
 
 
