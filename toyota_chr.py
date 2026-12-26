@@ -1,6 +1,8 @@
 import os
 import re
 import secrets
+import urllib.parse
+import urllib.request
 from decimal import Decimal
 from flask import Blueprint, jsonify, request, send_from_directory
 from special_gems import paypal_api
@@ -23,6 +25,31 @@ def public_base_url():
 
 def is_valid_order_id(value):
     return isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value))
+
+
+def send_booking_alert(order_id, capture_id, amount, currency, pickup, dropoff, item):
+    alert_url = os.getenv("CHR_ALERT_URL", "").strip()
+    if not alert_url:
+        return
+    body = (
+        f"PAID: £{amount} {currency}\n"
+        f"Route: {pickup} -> {dropoff}\n"
+        f"Item: {item}\n"
+        f"Order: {order_id}\n"
+        f"Capture: {capture_id}"
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        alert_url,
+        data=body,
+        headers={
+            "Title": f"New N8 Drop: £{amount} ({pickup} -> {dropoff})",
+            "Priority": "high",
+            "Tags": "car,moneybag",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=8):
+        pass
 
 
 @chr_bp.get("/toyota-chr")
@@ -62,6 +89,13 @@ def chr_create_order():
     base_url = public_base_url()
     booking_ref = f"CHR-{secrets.token_hex(4).upper()}"
 
+    query = urllib.parse.urlencode({
+        "ref": booking_ref,
+        "pickup": pickup,
+        "dropoff": dropoff,
+        "item": item,
+    })
+
     try:
         result = paypal_api(
             "/v2/checkout/orders",
@@ -75,7 +109,7 @@ def chr_create_order():
                 "application_context": {
                     "brand_name": "SortedLate N8 Urgent Drop",
                     "user_action": "PAY_NOW",
-                    "return_url": f"{base_url}/toyota-chr?ref={booking_ref}",
+                    "return_url": f"{base_url}/toyota-chr?{query}",
                     "cancel_url": f"{base_url}/toyota-chr?cancelled=1&ref={booking_ref}",
                 },
             },
@@ -100,6 +134,10 @@ def chr_capture():
     if not is_valid_order_id(order_id):
         return jsonify(error="Invalid order ID"), 400
 
+    pickup = str(data.get("pickup", "Not provided")).strip()[:20]
+    dropoff = str(data.get("dropoff", "Not provided")).strip()[:20]
+    item = str(data.get("item", "Not provided")).strip()[:120]
+
     try:
         result = paypal_api(f"/v2/checkout/orders/{order_id}/capture", {})
         status = result.get("status")
@@ -107,13 +145,21 @@ def chr_capture():
             return jsonify(error=f"Payment status is {status or 'unknown'}"), 402
         unit = (result.get("purchase_units") or [{}])[0]
         capture = ((unit.get("payments") or {}).get("captures") or [{}])[0]
+        amount = (capture.get("amount") or {}).get("value")
+        currency = (capture.get("amount") or {}).get("currency_code", "GBP")
+        capture_id = capture.get("id")
+
+        try:
+            send_booking_alert(order_id, capture_id, amount, currency, pickup, dropoff, item)
+        except Exception:
+            pass
+
         return jsonify(
             status="COMPLETED",
             order_id=order_id,
-            capture_id=capture.get("id"),
-            amount=(capture.get("amount") or {}).get("value"),
-            currency=(capture.get("amount") or {}).get("currency_code", "GBP"),
+            capture_id=capture_id,
+            amount=amount,
+            currency=currency,
         )
     except Exception:
         return jsonify(error="Could not capture PayPal payment. Check Cloud Run logs."), 503
-
