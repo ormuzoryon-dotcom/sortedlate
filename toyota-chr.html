@@ -34,9 +34,9 @@
     <p class="lead">Clean, dry Toyota C-HR for forgotten keys, chargers, parcels, gifts, or light click-and-collect boxes around Crouch End, Harringay, Muswell Hill, Finsbury Park &amp; Archway.</p>
 
     <div class="gallery">
-      <img src="/toyota-chr/img/rear" alt="Toyota C-HR rear view">
-      <img src="/toyota-chr/img/night" alt="Toyota C-HR night front view">
-      <img src="/toyota-chr/img/carpark" alt="Toyota C-HR front view">
+      <img data-src="/toyota-chr/img/rear" src="/toyota-chr/img/rear" alt="Toyota C-HR rear view">
+      <img data-src="/toyota-chr/img/night" src="/toyota-chr/img/night" alt="Toyota C-HR night front view">
+      <img data-src="/toyota-chr/img/carpark" src="/toyota-chr/img/carpark" alt="Toyota C-HR front view">
     </div>
 
     <div class="card">
@@ -60,19 +60,29 @@
           <span>Total (GBP)</span>
           <strong id="totalText">£12.00</strong>
         </div>
-<label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:13px;color:#cbd5e1;cursor:pointer;">
-  <input id="termsCheck" type="checkbox" required style="width:auto;margin-top:3px;">
-  <span>I confirm this is <strong>light, legal goods only</strong> (no passengers, no gas canisters, explosives, flammables, hazardous/forbidden items, and within safe weight limits).</span>
-</label>
 
-        <button id="payBtn" type="submit">Pay with PayPal (£12.00)</button>
+        <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:13px;color:#cbd5e1;cursor:pointer;">
+          <input id="termsCheck" type="checkbox" required style="width:auto;margin-top:3px;">
+          <span>I confirm this is <strong>light, legal goods only</strong> (no passengers, no gas canisters, explosives, flammables, hazardous/forbidden items, and within safe weight limits).</span>
+        </label>
+
+        <button id="payBtn" type="submit">Pay by Card or PayPal (£12.00)</button>
         <div id="status" class="msg"></div>
       </form>
-      <p class="note">PayPal  route. Base £12.00 covers up to 3 miles. No passengers — light goods only.</p>
+      <p class="note">Secure checkout via Card or PayPal. Base £12.00 covers up to 3 miles. No passengers — light goods only.</p>
     </div>
   </div>
 
   <script>
+    const API_BASE = window.location.hostname.endsWith(".run.app")
+      ? ""
+      : "https://sortedlate-git-2mptmvd3qa-ew.a.run.app";
+
+    // Ensure gallery images load from Cloud Run even if served via GitHub Pages
+    document.querySelectorAll(".gallery img[data-src]").forEach((img) => {
+      img.src = API_BASE + img.dataset.src;
+    });
+
     const extraInput = document.getElementById("extraMiles");
     const totalText = document.getElementById("totalText");
     const payBtn = document.getElementById("payBtn");
@@ -82,7 +92,7 @@
       const miles = Math.max(0, Math.min(25, parseInt(extraInput.value || "0", 10) || 0));
       const total = (12 + miles * 2).toFixed(2);
       totalText.textContent = "£" + total;
-      payBtn.textContent = `Pay with PayPal  (£${total})`;
+      payBtn.textContent = `Pay by Card or PayPal (£${total})`;
     }
     extraInput.addEventListener("input", updateTotal);
 
@@ -94,9 +104,9 @@
     document.getElementById("bookingForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       payBtn.disabled = true;
-      showMsg("Creating PayPal Sandbox order...", "ok");
+      showMsg("Creating secure checkout...", "ok");
       try {
-        const res = await fetch("/api/chr/create-order", {
+        const res = await fetch(`${API_BASE}/api/chr/create-order`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -118,24 +128,23 @@
     (async function handleReturn() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("cancelled") === "1") {
-        showMsg("PayPal checkout was cancelled. No payment was taken.", "err");
+        showMsg("Checkout was cancelled. No payment was taken.", "err");
         return;
       }
       const orderId = params.get("token");
       if (!orderId) return;
       payBtn.disabled = true;
-      showMsg("Confirming PayPal Sandbox payment...", "ok");
+      showMsg("Confirming your payment...", "ok");
       try {
-        const res = await fetch("/api/chr/capture", {
+        const res = await fetch(`${API_BASE}/api/chr/capture`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({
-  order_id: orderId,
-  pickup: params.get("pickup") || "",
-  dropoff: params.get("dropoff") || "",
-  item: params.get("item") || ""
-})
-
+          body: JSON.stringify({
+            order_id: orderId,
+            pickup: params.get("pickup") || "",
+            dropoff: params.get("dropoff") || "",
+            item: params.get("item") || ""
+          })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Payment verification failed");
