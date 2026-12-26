@@ -9,6 +9,8 @@ app = Flask(__name__, static_folder=".", static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 22 * 1024 * 1024
 from special_gems import gems
 app.register_blueprint(gems)
+from toyota_chr import chr_bp
+app.register_blueprint(chr_bp)
 
 @app.after_request
 def add_api_cors_headers(response):
