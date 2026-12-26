@@ -84,20 +84,17 @@ def private_bucket():
 def session_ref(db, token):
     return db.collection("special_gems_sessions").document(token)
 
+def run_transaction(db, operation):
+    from google.cloud import firestore
+
+    @firestore.transactional
+    def wrapped(transaction):
+        return operation(transaction)
+
+    return wrapped(db.transaction())
 
 def order_ref(db, order_id):
     return db.collection("special_gems_orders").document(order_id)
-
-
-+    from google.cloud import firestore
-+
-+    @firestore.transactional
-+    def wrapped(transaction):
-+        return operation(transaction)
-+
-+    return wrapped(db.transaction())
-    raise RuntimeError("Firestore transaction retry limit reached")
-
 
 def get_document(ref):
     snapshot = ref.get()
