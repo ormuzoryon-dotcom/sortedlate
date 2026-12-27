@@ -4,6 +4,7 @@ import secrets
 import urllib.parse
 import urllib.request
 from decimal import Decimal
+import stripe
 from flask import Blueprint, jsonify, request, send_from_directory
 from special_gems import paypal_api
 
@@ -16,6 +17,14 @@ ALLOWED_IMAGES = {
     "night": "toyota_chr_night_blurred.png",
     "carpark": "toyota_chr_carpark_blurred.png",
 }
+
+
+def _get_stripe():
+    key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
+    if not key:
+        raise RuntimeError("STRIPE_SECRET_KEY is not configured")
+    stripe.api_key = key
+    return stripe
 
 
 def public_base_url():
@@ -63,6 +72,100 @@ def chr_image(name):
     if not filename or not os.path.exists(filename):
         return jsonify(error="Image not found"), 404
     return send_from_directory(".", filename)
+
+
+@chr_bp.post("/api/chr/create-stripe-session")
+def chr_create_stripe_session():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Invalid JSON"), 400
+
+    pickup = str(data.get("pickup", "")).strip()[:20]
+    dropoff = str(data.get("dropoff", "")).strip()[:20]
+    item = str(data.get("item", "")).strip()[:120]
+    if not pickup or not dropoff or not item:
+        return jsonify(error="Pickup postcode, dropoff postcode, and item are required."), 400
+
+    try:
+        extra_miles = int(data.get("extra_miles", 0))
+        if extra_miles < 0 or extra_miles > 25:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify(error="Extra miles must be between 0 and 25."), 400
+
+    total = BASE_PRICE_GBP + (EXTRA_MILE_GBP * extra_miles)
+    amount_pence = int(total * 100)
+    booking_ref = f"CHR-{secrets.token_hex(4).upper()}"
+
+    base_url = str(data.get("return_base") or public_base_url()).rstrip("/")
+    if not (base_url.endswith(".run.app") or base_url.endswith("sortedlate.com")):
+        base_url = "https://sortedlate-git-2mptmvd3qa-ew.a.run.app"
+
+    try:
+        s = _get_stripe()
+        session = s.checkout.Session.create(
+            mode="payment",
+            line_items=[{
+                "price_data": {
+                    "currency": "gbp",
+                    "unit_amount": amount_pence,
+                    "product_data": {
+                        "name": f"Urgent Local Drop ({pickup} -> {dropoff})",
+                        "description": f"{item} · Light goods only · Curbside-to-curbside",
+                    },
+                },
+                "quantity": 1,
+            }],
+            metadata={
+                "booking_ref": booking_ref,
+                "pickup": pickup,
+                "dropoff": dropoff,
+                "item": item,
+                "extra_miles": str(extra_miles),
+            },
+            success_url=f"{base_url}/toyota-chr?stripe_session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{base_url}/toyota-chr?cancelled=1&ref={booking_ref}",
+        )
+        return jsonify(checkout_url=session.url, session_id=session.id, booking_ref=booking_ref)
+    except Exception:
+        return jsonify(error="Stripe checkout unavailable. Check Cloud Run logs."), 503
+
+
+@chr_bp.post("/api/chr/verify-stripe")
+def chr_verify_stripe():
+    data = request.get_json(silent=True) or {}
+    session_id = str(data.get("session_id", "")).strip()
+    if not session_id or not is_valid_order_id(session_id):
+        return jsonify(error="Invalid session_id"), 400
+
+    try:
+        s = _get_stripe()
+        session = s.checkout.Session.retrieve(session_id)
+        if session.payment_status != "paid":
+            return jsonify(error="Payment not completed yet."), 402
+
+        meta = session.metadata or {}
+        pickup = meta.get("pickup", "Not provided")
+        dropoff = meta.get("dropoff", "Not provided")
+        item = meta.get("item", "Not provided")
+        amount = f"{(session.amount_total or 0) / 100:.2f}"
+        currency = (session.currency or "gbp").upper()
+        capture_id = session.payment_intent or session.id
+
+        try:
+            send_booking_alert(session.id, capture_id, amount, currency, pickup, dropoff, item)
+        except Exception:
+            pass
+
+        return jsonify(
+            status="COMPLETED",
+            order_id=session.id,
+            capture_id=capture_id,
+            amount=amount,
+            currency=currency,
+        )
+    except Exception:
+        return jsonify(error="Could not verify Stripe payment. Check Cloud Run logs."), 503
 
 
 @chr_bp.post("/api/chr/create-order")
@@ -163,3 +266,4 @@ def chr_capture():
         )
     except Exception:
         return jsonify(error="Could not capture PayPal payment. Check Cloud Run logs."), 503
+
